@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometría Algebraica - Suma de Polinomios</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --x2-color: #ff6b6b;
+            --x-color: #4dadf7;
+            --1-color: #ffd43b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Panel de controles */
+        .panel-controles {
+            flex: 1;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-polinomio {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background-color: #228be6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn-polinomio:hover {
+            background-color: #1c7ed6;
+            transform: scale(1.02);
+        }
+
+        .historial-polinomios {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 10px;
+            margin-top: 15px;
+            min-height: 80px;
+            font-size: 0.95rem;
+        }
+
+        .historial-polinomios ul {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+
+        /* Área de trabajo (Tablero) */
+        .tablero {
+            flex: 2;
+            background: white;
+            min-height: 500px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Figuras geométricas */
+        .figura {
+            position: absolute;
+            cursor: move;
+            border: 1px solid #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #000;
+            user-select: none;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.15);
+        }
+
+        .f-x2 { width: 90px; height: 90px; background: var(--x2-color); }
+        .f-x  { width: 35px; height: 90px; background: var(--x-color); }
+        .f-1  { width: 35px; height: 35px; background: var(--1-color); }
+
+        .resultado-expresion {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e7f5ff;
+            border-left: 5px solid #228be6;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .btn-clear {
+            background: #fa5252;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Suma de Polinomios con Geometría</h1>
+        <p>Genera polinomios, observa cómo se representan en áreas y agrúpalos para sumarlos.</p>
+    </header>
+
+    <div class="container">
+        <div class="panel-controles">
+            <h3>Controles Académicos</h3>
+            <button class="btn-polinomio" onclick="agregarPolinomioAleatorio()">
+                + Lanzar Polinomio al Azar
+            </button>
+            
+            <div class="historial-polinomios">
+                <strong>Polinomios en escena:</strong>
+                <ul id="lista-polinomios">
+                    </ul>
+            </div>
+            
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+
+            <div class="resultado-expresion">
+                <strong>Total visual (Área total):</strong><br>
+                <span id="polinomio-texto">0</span>
+            </div>
+
+            <button class="btn-clear" onclick="limpiarTablero()">Reiniciar Ejercicio</button>
+        </div>
+
+        <div class="tablero" id="tablero">
+            </div>
+    </div>
+
+    <script>
+        // Inventario para el conteo global en el tablero
+        const inventarioGlobal = { x2: 0, x: 0, uno: 0 };
+        let conteoPolinomios = 0;
+
+        // Función para generar un polinomio aleatorio con coeficientes de 0 a 3
+        function generarPolinomioAlAzar() {
+            const coefX2 = Math.floor(Math.random() * 3); // 0, 1 o 2
+            const coefX  = Math.floor(Math.random() * 4); // 0, 1, 2 o 3
+            const coef1  = Math.floor(Math.random() * 4); // 0, 1, 2 o 3
+
+            // Evitar el caso en que todos sean cero
+            if (coefX2 === 0 && coefX === 0 && coef1 === 0) {
+                return generarPolinomioAlAzar();
+            }
+
+            return { x2: coefX2, x: coefX, uno: coef1 };
+        }
+
+function formatearPolinomioTexto(p) {
+    let partes = [];
+    if (p.x2 > 0) partes.push(p.x2 === 1 ? "x²" : `${p.x2}x²`);
+    if (p.x > 0)  partes.push(p.x === 1 ? "x" : `${p.x}x`);
+    if (p.uno > 0) partes.push(`${p.uno}`);
+    return partes.join(' + ');
+}
+
+
+function agregarPolinomioAleatorio() {
+    conteoPolinomios++;
+    const polinomio = generarPolinomioAlAzar();
+    const textoPolinomio = formatearPolinomioTexto(polinomio);
+
+    // 1. Agregar al historial visual izquierdo usando texto Unicode limpio
+    const lista = document.getElementById('lista-polinomios');
+    const item = document.createElement('li');
+    item.textContent = `P${conteoPolinomios}: ${textoPolinomio}`; // Usamos textContent para evitar fallos de renderizado
+    lista.appendChild(item);
+
+    // 2. Renderizar las piezas en el tablero de manera dispersa pero controlada
+    const tablero = document.getElementById('tablero');
+    
+    // Generamos un punto de anclaje inicial para que las piezas del mismo polinomio nazcan juntas
+    const baseStartX = Math.random() * (tablero.clientWidth - 200);
+    const baseStartY = Math.random() * (tablero.clientHeight - 150);
+
+    // Crear las x²
+    for (let i = 0; i < polinomio.x2; i++) {
+        crearPiezaElemento('x2', baseStartX + (i * 20), baseStartY + (i * 10));
+        inventarioGlobal.x2++;
+    }
+    // Crear las x
+    for (let i = 0; i < polinomio.x; i++) {
+        crearPiezaElemento('x', baseStartX + 100 + (i * 15), baseStartY + (i * 10));
+        inventarioGlobal.x++;
+    }
+    // Crear los 1
+    for (let i = 0; i < polinomio.uno; i++) {
+        crearPiezaElemento('1', baseStartX + 150 + (i * 15), baseStartY + 40 + (i * 10));
+        inventarioGlobal.uno++;
+    }
+
+    actualizarExpresionTotal();
+}
+
+
+        function crearPiezaElemento(tipo, xInicial, yInicial) {
+            const tablero = document.getElementById('tablero');
+            const nuevaPieza = document.createElement('div');
+            nuevaPieza.classList.add('figura');
+            
+            // Asegurar que no se salgan del tablero al crearse
+            const xSafe = Math.min(Math.max(xInicial, 10), tablero.clientWidth - 100);
+            const ySafe = Math.min(Math.max(yInicial, 10), tablero.clientHeight - 100);
+            
+            nuevaPieza.style.left = `${xSafe}px`;
+            nuevaPieza.style.top = `${ySafe}px`;
+
+            if (tipo === 'x2') {
+                nuevaPieza.classList.add('f-x2');
+                nuevaPieza.innerHTML = 'x²';
+            } else if (tipo === 'x') {
+                nuevaPieza.classList.add('f-x');
+                nuevaPieza.innerHTML = 'x';
+            } else if (tipo === '1') {
+                nuevaPieza.classList.add('f-1');
+                nuevaPieza.innerHTML = '1';
+            }
+
+            hacerArrastrable(nuevaPieza);
+            tablero.appendChild(nuevaPieza);
+        }
+
+        function hacerArrastrable(elemento) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            elemento.onmousedown = arrastrarMouseDown;
+
+            function arrastrarMouseDown(e) {
+                e.preventDefault();
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                document.onmouseup = cerrarArrastrarElemento;
+                document.onmousemove = elementoArrastrar;
+            }
+
+            function elementoArrastrar(e) {
+                e.preventDefault();
+                pos1 = pos3 - e.clientX;
+                pos2 = pos4 - e.clientY;
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                
+                let nuevoTop = elemento.offsetTop - pos2;
+                let nuevoLeft = elemento.offsetLeft - pos1;
+
+                if(nuevoTop >= 0 && nuevoTop <= (elemento.parentElement.clientHeight - elemento.clientHeight)) {
+                    elemento.style.top = nuevoTop + "px";
+                }
+                if(nuevoLeft >= 0 && nuevoLeft <= (elemento.parentElement.clientWidth - elemento.clientWidth)) {
+                    elemento.style.left = nuevoLeft + "px";
+                }
+            }
+
+            function cerrarArrastrarElemento() {
+                document.onmouseup = null;
+                document.onmousemove = null;
+            }
+        }
+
+        function actualizarExpresionTotal() {
+            let partes = [];
+            if (inventarioGlobal.x2 > 0) partes.push(inventarioGlobal.x2 === 1 ? "x²" : `${inventarioGlobal.x2}x²`);
+            if (inventarioGlobal.x > 0)  partes.push(inventarioGlobal.x === 1 ? "x" : `${inventarioGlobal.x}x`);
+            if (inventarioGlobal.uno > 0) partes.push(`${inventarioGlobal.uno}`);
+            
+            const texto = partes.join(' + ') || '0';
+            document.getElementById('polinomio-texto').innerHTML = texto;
+        }
+
+        function limpiarTablero() {
+            document.getElementById('tablero').innerHTML = '';
+            document.getElementById('lista-polinomios').innerHTML = '';
+            inventarioGlobal.x2 = 0;
+            inventarioGlobal.x = 0;
+            inventarioGlobal.uno = 0;
+            conteoPolinomios = 0;
+            actualizarExpresionTotal();
+        }
+    </script>
+</body>
+</html>
